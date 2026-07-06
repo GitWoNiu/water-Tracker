@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>饮水记录</title>
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: linear-gradient(160deg, #dbeafe 0%, #bfdbfe 45%, #93c5fd 100%);
+      padding: 24px;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(12px);
+      border-radius: 28px;
+      padding: 56px 48px;
+      width: 100%;
+      max-width: 400px;
+      text-align: center;
+      box-shadow:
+        0 8px 32px rgba(59, 130, 246, 0.15),
+        0 2px 8px rgba(59, 130, 246, 0.08);
+    }
+
+    .label {
+      font-size: 0.95rem;
+      color: #64748b;
+      letter-spacing: 0.08em;
+      margin-bottom: 12px;
+    }
+
+    .amount {
+      font-size: 5rem;
+      font-weight: 300;
+      color: #2563eb;
+      line-height: 1;
+      margin-bottom: 4px;
+      transition: transform 0.2s ease;
+    }
+
+    .amount.bump {
+      transform: scale(1.06);
+    }
+
+    .unit {
+      font-size: 1.1rem;
+      color: #94a3b8;
+      margin-bottom: 40px;
+    }
+
+    .buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 16px;
+      padding: 16px 24px;
+      font-size: 1rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-add {
+      background: #3b82f6;
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(59, 130, 246, 0.35);
+    }
+
+    .btn-add:hover {
+      background: #2563eb;
+    }
+
+    .btn-reset {
+      background: #f1f5f9;
+      color: #64748b;
+    }
+
+    .btn-reset:hover {
+      background: #e2e8f0;
+      color: #475569;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <p class="label">今日饮水量</p>
+    <div class="amount" id="amount">0</div>
+    <p class="unit">毫升 (ml)</p>
+    <div class="buttons">
+      <button class="btn btn-add" data-add="200">＋200ml</button>
+      <button class="btn btn-add" data-add="500">＋500ml</button>
+      <button class="btn btn-reset" id="reset">重置</button>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "waterTracker";
+
+    const amountEl = document.getElementById("amount");
+    const resetBtn = document.getElementById("reset");
+    const addBtns = document.querySelectorAll("[data-add]");
+
+    function todayKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function load() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (saved && saved.date === todayKey()) return saved.amount;
+      } catch (_) {}
+      return 0;
+    }
+
+    function save(amount) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ date: todayKey(), amount }));
+    }
+
+    let total = load();
+
+    function render() {
+      amountEl.textContent = total;
+    }
+
+    function bump() {
+      amountEl.classList.remove("bump");
+      void amountEl.offsetWidth;
+      amountEl.classList.add("bump");
+      setTimeout(() => amountEl.classList.remove("bump"), 200);
+    }
+
+    function add(ml) {
+      total += ml;
+      save(total);
+      render();
+      bump();
+    }
+
+    function reset() {
+      total = 0;
+      save(total);
+      render();
+    }
+
+    addBtns.forEach((btn) => {
+      btn.addEventListener("click", () => add(Number(btn.dataset.add)));
+    });
+
+    resetBtn.addEventListener("click", reset);
+
+    render();
+  </script>
+</body>
+</html>
